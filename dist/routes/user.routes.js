@@ -1,14 +1,15 @@
 import { Router } from "express";
 import { prisma } from "../generated/prisma.js";
 import { registerUser, login } from "../controllers/user.controller.js";
+import { requireAuth, requireRole } from "../middleware/auth.middleware.js";
 const router = Router();
 // Get all users
-router.get("/", async (req, res) => {
+router.get("/", requireAuth, requireRole("ADMIN"), async (req, res) => {
     const users = await prisma.user.findMany();
     res.json(users);
 });
 // Get user by ID
-router.get("/:id", async (req, res) => {
+router.get("/:id", requireAuth, async (req, res) => {
     const id = Number(req.params.id);
     const user = await prisma.user.findUnique({
         where: { id },
@@ -49,7 +50,7 @@ router.post("/login", login);
 //   res.status(201).json(user);
 // });
 // Update user
-router.put("/:id", async (req, res) => {
+router.put("/:id", requireAuth, async (req, res) => {
     const id = Number(req.params.id);
     const { name, email } = req.body;
     const user = await prisma.user.update({
@@ -62,7 +63,7 @@ router.put("/:id", async (req, res) => {
     res.json(user);
 });
 // Delete user
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", requireAuth, requireRole("ADMIN"), async (req, res) => {
     const id = Number(req.params.id);
     await prisma.user.delete({
         where: { id },
@@ -71,5 +72,9 @@ router.delete("/:id", async (req, res) => {
         message: "User Deleted",
     });
 });
+router.get("/logout", (req, res) => {
+    return res.json({ message: "Logged Out. Delete token on front End" });
+});
 export default router;
+//ADD security , express validator , cors , helmet
 //# sourceMappingURL=user.routes.js.map
